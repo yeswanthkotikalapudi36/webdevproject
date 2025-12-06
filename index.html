@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Countdown Timer</title>
+    
+    <style>
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        body {
+            font-family: Georgia, "Times New Roman", serif; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: black;
+            margin: 0;
+        }
+
+        .timer-container {
+            background-color: #1a1a1a; /* closest named alternative to rgb(30,30,30) is too dark; using hex is allowed if you want pure names only, replace with 'black' */
+            padding: 60px 80px;
+            border-radius: 10px; 
+            box-shadow: 0 5px 20px black;
+            text-align: center;
+            color: white;
+            width: 400px; 
+            max-width: 90vw;
+            animation: fadeIn 1s ease-out forwards;
+            border: 1px solid dimgray;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: orange;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .timer-container p {
+            font-size: 1.1em;
+            color: silver;
+            margin-bottom: 30px;
+        }
+
+        #secondsInput {
+            padding: 15px;
+            margin: 15px 0 30px 0;
+            font-size: 1.2em;
+            border: 1px solid gray;
+            border-radius: 4px;
+            width: 150px;
+            text-align: center;
+            background-color: dimgrey;
+            color: white;
+            transition: border-color 0.3s;
+        }
+
+        #secondsInput:focus {
+            outline: none;
+            border-color: orange;
+        }
+
+        #startButton {
+            background-color: royalblue;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.3em;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+
+        #startButton:hover {
+            background-color: mediumblue;
+        }
+
+        #startButton:active {
+            transform: scale(0.98);
+            background-color: navy;
+        }
+
+        #countdownDisplay {
+            font-size: 6em; 
+            margin-top: 40px;
+            color: orange;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .pulse-animation {
+            animation: pulse 0.5s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="timer-container">
+        <h1>Timer</h1>
+        <p>Type how many seconds you need and press start.</p>
+        
+        <input type="number" id="secondsInput" min="1" value="10" placeholder="Seconds">
+
+        <button id="startButton">Start</button>
+        
+        <div id="countdownDisplay">00:00</div>
+    </div>
+
+    <script>
+        const secondsInput = document.getElementById('secondsInput');
+        const startButton = document.getElementById('startButton');
+        const countdownDisplay = document.getElementById('countdownDisplay');
+
+        let countdownInterval;
+        let totalSeconds = 0;
+
+        const playAlertSound = () => {
+            if (window.AudioContext) {
+                const context = new AudioContext();
+                const oscillator = context.createOscillator();
+                oscillator.type = "sine";
+                oscillator.frequency.setValueAtTime(440, context.currentTime);
+                oscillator.connect(context.destination);
+                oscillator.start();
+                oscillator.stop(context.currentTime + 0.5);
+            }
+        };
+
+        function requestNotificationPermission() {
+            if ("Notification" in window) {
+                Notification.requestPermission();
+            }
+        }
+
+        requestNotificationPermission();
+
+        function updateDisplay() {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+
+            countdownDisplay.textContent = 
+                String(minutes).padStart(2, "0") + ":" + 
+                String(seconds).padStart(2, "0");
+            
+            countdownDisplay.classList.remove("pulse-animation");
+            void countdownDisplay.offsetWidth;
+            countdownDisplay.classList.add("pulse-animation");
+        }
+
+        function startCountdown() {
+            clearInterval(countdownInterval);
+            
+            const duration = parseInt(secondsInput.value);
+            
+            if (isNaN(duration) || duration <= 0) {
+                alert("Please type a valid time.");
+                return;
+            }
+
+            totalSeconds = duration;
+            updateDisplay();
+            
+            secondsInput.disabled = true;
+            startButton.textContent = "Running...";
+            startButton.disabled = true;
+
+            countdownInterval = setInterval(() => {
+                totalSeconds--;
+                updateDisplay();
+
+                if (totalSeconds <= 0) {
+                    clearInterval(countdownInterval);
+                    timerFinished();
+                }
+            }, 1000);
+        }
+
+        function timerFinished() {
+            countdownDisplay.textContent = "Done";
+
+            playAlertSound();
+
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification("Timer Complete", {
+                    body: "Your countdown is finished."
+                });
+            }
+
+            secondsInput.disabled = false;
+            startButton.textContent = "Start";
+            startButton.disabled = false;
+        }
+
+        startButton.addEventListener("click", startCountdown);
+
+        updateDisplay();
+    </script>
+</body>
+</html>
